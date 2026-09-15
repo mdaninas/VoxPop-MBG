@@ -7,6 +7,8 @@ interface EmptyStateProps {
   title: string;
   description?: string;
   icon?: LucideIcon;
+  iconClassName?: string;
+  action?: React.ReactNode;
   className?: string;
 }
 
@@ -14,20 +16,23 @@ export function EmptyState({
   title,
   description,
   icon: Icon = Inbox,
+  iconClassName,
+  action,
   className,
 }: EmptyStateProps) {
   return (
     <div
       className={cn(
-        "flex h-full min-h-[180px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border p-6 text-center",
+        "flex flex-col items-center rounded-panel border border-dashed border-ink/25 bg-surface/60 px-5 py-7 text-center sm:px-[30px] sm:py-11",
         className,
       )}
     >
-      <Icon className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-      <p className="text-sm font-medium text-foreground">{title}</p>
+      <Icon className={cn("h-[26px] w-[26px] text-ink/35", iconClassName)} aria-hidden="true" />
+      <p className="mt-3 text-base font-bold">{title}</p>
       {description ? (
-        <p className="max-w-sm text-sm text-muted-foreground">{description}</p>
+        <p className="mt-1.5 max-w-[42ch] text-sm leading-normal text-ink/78">{description}</p>
       ) : null}
+      {action ? <div className="mt-4">{action}</div> : null}
     </div>
   );
 }

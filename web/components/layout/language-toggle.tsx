@@ -3,17 +3,11 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 
-import { LOCALES } from "@/lib/i18n";
+import { LOCALES, getDictionary } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { Locale } from "@/lib/types";
 
-export function LanguageToggle({
-  locale,
-  tone = "dark",
-}: {
-  locale: Locale;
-  tone?: "light" | "dark";
-}) {
+export function LanguageToggle({ locale }: { locale: Locale }) {
   const router = useRouter();
 
   function setLocale(next: Locale) {
@@ -25,11 +19,8 @@ export function LanguageToggle({
   return (
     <div
       role="group"
-      aria-label="Language"
-      className={cn(
-        "inline-flex items-center rounded-full border p-0.5",
-        tone === "light" ? "border-white/15 bg-white/5" : "border-border bg-background/60",
-      )}
+      aria-label={getDictionary(locale).shell.language}
+      className="inline-flex shrink-0 rounded-full bg-ink/7 p-[3px]"
     >
       {LOCALES.map((value) => {
         const selected = locale === value;
@@ -40,14 +31,8 @@ export function LanguageToggle({
             onClick={() => setLocale(value)}
             aria-pressed={selected}
             className={cn(
-              "rounded-full px-2 py-0.5 text-[11px] font-bold uppercase transition-colors",
-              selected
-                ? tone === "light"
-                  ? "bg-gold text-navy"
-                  : "bg-primary text-primary-foreground"
-                : tone === "light"
-                  ? "text-sidebar-muted hover:text-white"
-                  : "text-muted-foreground hover:text-foreground",
+              "rounded-full px-2.5 py-[3px] text-[11px] font-bold uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy",
+              selected ? "bg-navy text-white" : "text-ink/78 hover:text-ink",
             )}
           >
             {value}

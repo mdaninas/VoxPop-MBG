@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Space_Mono } from "next/font/google";
 
 import "./globals.css";
-import { AppShell } from "@/components/layout/app-shell";
 import { SITE } from "@/lib/constants";
 import { getLocale } from "@/lib/locale";
 
@@ -37,6 +36,12 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  themeColor: "#eae2d2",
+  // Lets the mobile tab bar pad itself clear of the home indicator.
+  viewportFit: "cover",
+};
+
 export default function RootLayout({
   children,
 }: {
@@ -45,8 +50,8 @@ export default function RootLayout({
   const locale = getLocale();
   return (
     <html lang={locale} className={`${jakarta.variable} ${spaceMono.variable}`}>
-      <body className="min-h-screen bg-background font-sans text-foreground antialiased">
-        <AppShell locale={locale}>{children}</AppShell>
+      <body className="min-h-screen bg-page font-sans text-ink antialiased">
+        {children}
       </body>
     </html>
   );

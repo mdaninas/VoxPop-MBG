@@ -1,37 +1,34 @@
-"use client";
-
 import * as React from "react";
 
-import { ContentTopbar } from "./content-topbar";
-import { Footer } from "./footer";
-import { MobileNav } from "./mobile-nav";
-import { Sidebar } from "./sidebar";
-import { Topbar } from "./topbar";
+import { Brand } from "./brand";
+import { LanguageToggle } from "./language-toggle";
+import { PrimaryNav } from "./primary-nav";
 import type { Locale } from "@/lib/types";
 
+// Full-bleed on phones; a framed paper shell on the page background from `sm` up.
 export function AppShell({
   locale,
+  meta,
   children,
 }: {
   locale: Locale;
+  meta?: string;
   children: React.ReactNode;
 }) {
-  const [open, setOpen] = React.useState(false);
-
   return (
-    <div className="min-h-screen">
-      <Sidebar locale={locale} className="fixed inset-y-0 left-0 z-40 hidden lg:flex" />
-      <div className="flex min-h-screen flex-col bg-content lg:pl-64">
-        <Topbar className="lg:hidden" onMenu={() => setOpen(true)} />
-        <ContentTopbar locale={locale} className="hidden lg:flex" />
-        <main className="flex-1">
-          <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
-            {children}
-          </div>
+    <div className="min-h-screen bg-page sm:px-4 sm:pb-10 sm:pt-5">
+      <div className="mx-auto flex min-h-screen w-full max-w-[1160px] flex-col bg-shell sm:min-h-0 sm:overflow-clip sm:rounded-[30px] sm:border sm:border-ink/13 sm:shadow-shell lg:rounded-shell">
+        <header className="flex items-center justify-between gap-3 border-b border-ink/10 bg-surface/70 px-[18px] py-4 sm:px-[26px] sm:py-5">
+          <Brand meta={meta} />
+          <LanguageToggle locale={locale} />
+        </header>
+
+        <PrimaryNav locale={locale} />
+
+        <main className="flex-1 px-[18px] pb-[calc(100px+env(safe-area-inset-bottom))] pt-[22px] sm:px-6 sm:pb-[34px] sm:pt-6 lg:px-[30px] lg:pb-10 lg:pt-[26px]">
+          {children}
         </main>
-        <Footer locale={locale} />
       </div>
-      <MobileNav locale={locale} open={open} onClose={() => setOpen(false)} />
     </div>
   );
 }

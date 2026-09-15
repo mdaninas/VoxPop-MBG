@@ -14,13 +14,13 @@ It is built in two parts. A Python pipeline does the language processing offline
 
 ## Pages
 
-- **Home**: a short overview of the project.
-- **Dashboard**: headline counts, the sentiment split, top issues, and a risk summary.
-- **Sentiment**: distribution, average confidence per class, a weekly trend, and a filterable comment table.
-- **Issues**: issues ranked by volume, sentiment per issue, and per-issue detail with keywords and example comments.
-- **Risk Signals**: the risk distribution, the most common narratives, and a table of flagged comments showing the cues behind each flag.
+- **Brief** (default): the answer on one screen. A verdict headline, the three numbers that matter, how the comments split, where the negativity sits, and five ranked communication actions.
+- **Sentiment**: weekly volume by sentiment, confidence per class, an honest read of the model metrics, and a searchable comment explorer.
+- **Issues**: issues sorted by volume, negativity, or severity, with expandable cards for keywords, sentiment split, sample comments, and the linked recommendation.
+- **Risk**: how a score becomes a bucket, what each cue is worth, the narratives behind the flags, and a review queue that shows why each comment was flagged.
+- **Analyzer**: scores a single comment in the browser with the pipeline's own rules and lists every cue that fired.
 
-The interface is bilingual (English and Indonesian) and switches with the toggle in the sidebar. There is also a small in-browser tool that scores a single comment when you press Analyze.
+The interface is bilingual (English and Indonesian) and switches with the toggle in the header. On phones, navigation moves to a bottom tab bar.
 
 ## Tech stack
 
@@ -52,7 +52,7 @@ One point on wording: risk scores flag comments for manual review. They do not d
 data/raw/        Raw dataset (ignored by git)
 pipeline/        Python NLP pipeline (modules, scripts, tests)
 web/             Next.js dashboard
-  app/           Pages: home, dashboard, sentiment, issues, risk
+  app/           Screens: brief, sentiment, issues, risk, analyzer
   components/    Layout, charts, tables, UI, demo
   lib/           Types, data loaders, i18n, formatting
   public/data/   Exported JSON read at runtime
@@ -91,9 +91,8 @@ The app lives inside the `web/` folder, so it goes to Vercel with one extra sett
 
 1. Push the repository to GitHub.
 2. Import it in Vercel and set **Root Directory** to `web`. Vercel detects Next.js from `web/package.json` on its own.
-3. Optional environment variables (see `web/.env.example`):
+3. Optional environment variable (see `web/.env.example`):
    - `NEXT_PUBLIC_APP_URL`: the production URL, used for page metadata.
-   - `NEXT_PUBLIC_GITHUB_URL`: when set, the home page links to the repo.
 4. Deploy.
 
 The JSON under `web/public/data/` is committed, so the site works without the raw dataset. To refresh the numbers, re-run the pipeline and push again.

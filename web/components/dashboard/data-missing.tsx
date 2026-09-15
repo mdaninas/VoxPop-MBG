@@ -1,22 +1,19 @@
 import * as React from "react";
 import { Database } from "lucide-react";
 
-import { Card } from "@/components/ui/card";
 import { getDictionary } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
 
 export function DataMissing({ locale }: { locale: Locale }) {
   const t = getDictionary(locale);
   return (
-    <Card className="flex flex-col items-center gap-3 p-10 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-        <Database className="h-6 w-6" aria-hidden="true" />
-      </span>
-      <h2 className="text-lg font-semibold">{t.dataMissing.title}</h2>
-      <p className="max-w-md text-sm text-muted-foreground">{t.dataMissing.body}</p>
-      <pre className="overflow-x-auto rounded-md border border-border bg-muted/40 p-3 text-left text-xs text-muted-foreground">
+    <div className="flex flex-col items-center gap-3 rounded-panel border border-dashed border-ink/25 bg-surface/60 px-5 py-10 text-center">
+      <Database className="h-[26px] w-[26px] text-ink/35" aria-hidden="true" />
+      <h1 className="text-lg font-extrabold tracking-[-0.02em]">{t.dataMissing.title}</h1>
+      <p className="max-w-md text-sm leading-normal text-ink/78">{t.dataMissing.body}</p>
+      <pre className="max-w-full overflow-x-auto rounded-xl border border-ink/10 bg-ink/4 p-3 text-left font-mono text-xs text-ink/78">
         python pipeline/scripts/run_pipeline.py --input data/raw --output web/public/data
       </pre>
-    </Card>
+    </div>
   );
 }

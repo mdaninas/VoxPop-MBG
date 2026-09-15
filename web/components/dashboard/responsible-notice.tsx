@@ -16,23 +16,20 @@ export function ResponsibleNotice({
 }) {
   const danger = variant === "danger";
   return (
-    <div
+    <section
       className={cn(
-        "flex items-start gap-3 rounded-lg border p-4 text-sm",
-        danger
-          ? "border-[#d9543b]/35 bg-[#d9543b]/[0.07]"
-          : "border-navy/20 bg-navy/[0.04]",
+        "flex items-start gap-3 rounded-inner border px-[18px] py-4",
+        danger ? "border-terracotta/30 bg-terracotta/7" : "border-navy/18 bg-navy/5",
         className,
       )}
     >
       <ShieldCheck
-        className={cn(
-          "mt-0.5 h-5 w-5 shrink-0",
-          danger ? "text-terracotta" : "text-navy",
-        )}
+        className={cn("mt-px h-5 w-5 shrink-0", danger ? "text-terracotta" : "text-navy")}
         aria-hidden="true"
       />
-      <p className="text-foreground/80">{getDictionary(locale).responsibleNotice}</p>
-    </div>
+      <p className="text-[13px] leading-[1.6] text-ink/80">
+        {getDictionary(locale).responsibleNotice}
+      </p>
+    </section>
   );
 }

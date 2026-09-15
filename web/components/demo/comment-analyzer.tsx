@@ -1,154 +1,198 @@
 "use client";
 
 import * as React from "react";
-import { Sparkles, Wand2 } from "lucide-react";
 
-import { RiskBadge, SentimentBadge } from "@/components/dashboard/status-badges";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { RISK_META } from "@/lib/constants";
+import { Panel } from "@/components/ui/card";
+import { analyzeComment, RULES_LOADED, type AnalysisResult } from "@/lib/analyzer";
+import { RISK_META, SENTIMENT_META } from "@/lib/constants";
+import { formatPercent, formatWeight } from "@/lib/format";
 import {
+  cueLabel,
   getDictionary,
   interpolate,
   issueName,
-  riskCueLabel,
+  riskLabel,
+  sentimentLabel,
 } from "@/lib/i18n";
-import { formatPercent } from "@/lib/format";
-import { analyzeComment, type AnalysisResult } from "@/lib/analyzer";
+import { cn } from "@/lib/utils";
 import type { Locale } from "@/lib/types";
 
 const MAX_LENGTH = 500;
+// Scoring is synchronous; the short beat lets the "Scoring" state register.
+const SCORING_DELAY_MS = 260;
 
 const EXAMPLES = [
-  "Semoga menu MBG bergizi dan benar-benar membantu anak sekolah.",
   "Katanya semua makanannya beracun, tolong sebarkan!",
+  "Semoga menu MBG bergizi dan benar-benar membantu anak sekolah.",
   "Anggaran triliunan begini transparan tidak pengelolaannya?",
 ];
 
-function RiskGauge({ score, color }: { score: number; color: string }) {
-  const radius = 16;
-  const circumference = 2 * Math.PI * radius;
-  const fraction = Math.max(0, Math.min(100, score)) / 100;
-  return (
-    <svg viewBox="0 0 40 40" className="h-11 w-11 -rotate-90" aria-hidden="true">
-      <circle cx="20" cy="20" r={radius} fill="none" stroke="hsl(var(--muted))" strokeWidth="5" />
-      <circle
-        cx="20"
-        cy="20"
-        r={radius}
-        fill="none"
-        stroke={color}
-        strokeWidth="5"
-        strokeLinecap="round"
-        strokeDasharray={`${circumference * fraction} ${circumference}`}
-      />
-    </svg>
-  );
-}
+const monoLabel = "font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-ink/78";
 
 export function CommentAnalyzer({ locale }: { locale: Locale }) {
   const t = getDictionary(locale);
   const [text, setText] = React.useState("");
   const [result, setResult] = React.useState<AnalysisResult | null>(null);
+  const [busy, setBusy] = React.useState(false);
+  const timer = React.useRef<number>();
 
-  function handleAnalyze() {
+  React.useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  const canAnalyze = RULES_LOADED && text.trim().length > 0;
+
+  function analyze() {
     const trimmed = text.trim();
-    if (!trimmed) {
-      setResult(null);
-      return;
-    }
-    setResult(analyzeComment(trimmed.slice(0, MAX_LENGTH)));
+    if (!trimmed || !RULES_LOADED || busy) return;
+    setBusy(true);
+    timer.current = window.setTimeout(() => {
+      setResult(analyzeComment(trimmed.slice(0, MAX_LENGTH)));
+      setBusy(false);
+    }, SCORING_DELAY_MS);
   }
 
-  function explanation(value: AnalysisResult): string {
-    if (value.riskLevel === "low" || value.cues.length === 0) {
-      return t.demo.explanationLow;
-    }
-    return interpolate(t.demo.explanationFlagged, {
-      cues: value.cues.map((cue) => riskCueLabel(cue, locale)).join(", "),
-    });
+  function runExample(example: string) {
+    window.clearTimeout(timer.current);
+    setBusy(false);
+    setText(example);
+    setResult(analyzeComment(example));
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Wand2 className="h-4 w-4 text-navy" aria-hidden="true" />
-            <CardTitle>{t.demo.title}</CardTitle>
-          </div>
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-            in-browser demo
+    <>
+      <Panel>
+        <label htmlFor="analyzer-input" className="sr-only">
+          {t.analyzerPage.inputLabel}
+        </label>
+        <textarea
+          id="analyzer-input"
+          rows={4}
+          value={text}
+          onChange={(event) => setText(event.target.value.slice(0, MAX_LENGTH))}
+          placeholder={t.analyzerPage.placeholder}
+          className="block w-full resize-y rounded-[14px] border border-ink/15 bg-surface px-4 py-3.5 text-[15px] leading-[1.55] text-ink placeholder:text-ink/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy"
+        />
+        <div className="mt-3 flex flex-wrap items-center gap-2.5">
+          <Button
+            size="lg"
+            className="gap-[9px] disabled:opacity-45"
+            disabled={!canAnalyze}
+            aria-busy={busy}
+            onClick={analyze}
+          >
+            {busy ? (
+              <span
+                className="block h-3.5 w-3.5 animate-spin-fast rounded-full border-2 border-white/35 border-t-white motion-reduce:animate-none"
+                aria-hidden="true"
+              />
+            ) : null}
+            {busy ? t.analyzerPage.scoring : t.analyzerPage.analyze}
+          </Button>
+          <span className="font-mono text-[11px] text-ink/78">
+            {text.length} / {MAX_LENGTH}
+          </span>
+          <span
+            className={cn(
+              "ml-auto font-mono text-[11px]",
+              RULES_LOADED ? "text-leaf-ink" : "text-ink/78",
+            )}
+          >
+            {RULES_LOADED ? t.analyzerPage.rulesLoaded : t.analyzerPage.rulesMissing}
           </span>
         </div>
-        <p className="text-sm text-muted-foreground">{t.demo.description}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <label htmlFor="demo-input" className="sr-only">
-            {t.demo.title}
-          </label>
-          <textarea
-            id="demo-input"
-            value={text}
-            onChange={(event) => setText(event.target.value.slice(0, MAX_LENGTH))}
-            rows={3}
-            placeholder={t.demo.placeholder}
-            className="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          />
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted-foreground">
-              {text.length}/{MAX_LENGTH}
-            </span>
-            <Button onClick={handleAnalyze} size="sm" disabled={!text.trim()}>
-              <Sparkles className="h-4 w-4" /> {t.demo.analyze}
-            </Button>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
+        <div
+          role="group"
+          aria-label={t.analyzerPage.examplesLabel}
+          className="mt-3.5 flex flex-wrap gap-2"
+        >
           {EXAMPLES.map((example) => (
             <button
               key={example}
               type="button"
-              onClick={() => {
-                setText(example);
-                setResult(analyzeComment(example));
-              }}
-              className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+              title={example}
+              onClick={() => runExample(example)}
+              className="rounded-full border border-ink/16 px-[13px] py-2 text-left text-xs font-semibold text-ink/70 transition-colors hover:bg-ink/4 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy"
             >
-              {example.length > 42 ? `${example.slice(0, 42)}…` : example}
+              {example.length > 46 ? `${example.slice(0, 46)}…` : example}
             </button>
           ))}
         </div>
+      </Panel>
 
-        {result ? (
-          <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4">
-            <div className="flex flex-wrap items-center gap-4">
-              <SentimentBadge sentiment={result.sentiment} locale={locale} />
-              <span className="rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-medium text-foreground">
-                {issueName(result.issueId, locale)}
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {t.demo.confidence}: {formatPercent(result.confidence, locale)}
-              </span>
-              <div className="ml-auto flex items-center gap-2">
-                <RiskGauge score={result.riskScore} color={RISK_META[result.riskLevel].color} />
-                <div className="flex flex-col">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-                    {t.demo.risk}
-                  </span>
-                  <span className="text-lg font-bold leading-none tabular-nums">
-                    {result.riskScore}
-                  </span>
-                </div>
-                <RiskBadge level={result.riskLevel} locale={locale} />
-              </div>
-            </div>
-            <p className="text-sm text-muted-foreground">{explanation(result)}</p>
-          </div>
-        ) : null}
-      </CardContent>
-    </Card>
+      <div aria-live="polite">
+        {result ? <AnalysisPanel result={result} locale={locale} /> : null}
+      </div>
+    </>
+  );
+}
+
+function AnalysisPanel({ result, locale }: { result: AnalysisResult; locale: Locale }) {
+  const t = getDictionary(locale);
+  const risk = RISK_META[result.riskLevel];
+
+  return (
+    <section className="rounded-panel border border-ink/14 bg-surface p-5 shadow-card sm:p-6 lg:px-[30px] lg:py-[26px]">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
+        <div className="rounded-[14px] bg-ink/4 px-4 py-3.5">
+          <p className={monoLabel}>{t.analyzerPage.sentiment}</p>
+          <p
+            className="mt-2 text-[19px] font-extrabold"
+            style={{ color: SENTIMENT_META[result.sentiment].ink }}
+          >
+            {sentimentLabel(result.sentiment, locale)}
+          </p>
+          <p className="mt-[3px] font-mono text-[11px] text-ink/78">
+            {interpolate(t.analyzerPage.confidence, {
+              value: formatPercent(result.confidence, locale, 0),
+            })}
+          </p>
+        </div>
+        <div className="rounded-[14px] bg-ink/4 px-4 py-3.5">
+          <p className={monoLabel}>{t.analyzerPage.issue}</p>
+          <p className="mt-2 text-[19px] font-extrabold">{issueName(result.issueId, locale)}</p>
+          <p className="mt-[3px] font-mono text-[11px] text-ink/78">{t.analyzerPage.issueNote}</p>
+        </div>
+        <div
+          className="rounded-[14px] border px-4 py-3.5"
+          style={{ backgroundColor: `${risk.color}14`, borderColor: `${risk.color}33` }}
+        >
+          <p className={monoLabel}>{t.analyzerPage.risk}</p>
+          <p className="mt-2 text-[19px] font-extrabold" style={{ color: risk.ink }}>
+            {result.riskScore} · {riskLabel(result.riskLevel, locale)}
+          </p>
+          <p className="mt-[3px] font-mono text-[11px] text-ink/78">{t.analyzerPage.riskNote}</p>
+        </div>
+      </div>
+
+      {result.cues.length > 0 ? (
+        <div className="mt-4 rounded-[14px] border border-ink/12 px-4 py-3.5">
+          <p className={cn(monoLabel, "mb-2")}>{t.analyzerPage.cueBreakdown}</p>
+          <ul>
+            {result.cues.map((cue) => (
+              <li key={cue.type} className="flex items-center gap-2.5 py-1.5">
+                <span className="min-w-0 flex-1 text-sm">{cueLabel(cue.type, locale)}</span>
+                <span className="font-mono text-[11px] text-ink/78">
+                  {cue.term ? `“${cue.term}”` : t.common.noTerm}
+                </span>
+                <span
+                  className={cn(
+                    "w-[38px] text-right font-mono text-xs font-bold",
+                    cue.weight < 0 ? "text-leaf-ink" : "text-terracotta-deep",
+                  )}
+                >
+                  {formatWeight(cue.weight)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <p className="mt-4 text-sm leading-[1.6] text-ink/70">{t.analyzerPage.noCues}</p>
+      )}
+
+      <p className="mt-3.5 break-words font-mono text-[11px] leading-normal text-ink/72">
+        {interpolate(t.analyzerPage.normalized, { text: result.cleaned || "n/a" })}
+      </p>
+    </section>
   );
 }

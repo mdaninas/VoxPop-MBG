@@ -4,27 +4,24 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2 focus-visible:ring-offset-shell disabled:cursor-not-allowed",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        secondary:
-          "bg-muted text-foreground hover:bg-muted/70 border border-border",
-        outline:
-          "border border-border bg-transparent hover:bg-muted/50 text-foreground",
-        ghost: "hover:bg-muted/60 text-foreground",
+        primary: "bg-navy text-white hover:bg-navy/90",
+        ghost: "border border-ink/20 bg-transparent text-ink hover:bg-ink/4",
+        chip: "border border-ink/14 bg-transparent text-ink/70 hover:bg-ink/4",
       },
       size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-9 px-3",
-        lg: "h-11 px-6 text-base",
-        icon: "h-10 w-10",
+        md: "h-[42px] rounded-xl px-[18px] text-sm",
+        lg: "h-[46px] rounded-[14px] px-5 text-[15px]",
+        sm: "h-10 rounded-xl px-3.5 text-[13px]",
+        chip: "h-[38px] rounded-full px-3.5 text-[13px]",
       },
     },
     defaultVariants: {
-      variant: "default",
-      size: "default",
+      variant: "primary",
+      size: "md",
     },
   },
 );
@@ -34,9 +31,10 @@ export interface ButtonProps
     VariantProps<typeof buttonVariants> {}
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, ...props }, ref) => (
+  ({ className, variant, size, type = "button", ...props }, ref) => (
     <button
       ref={ref}
+      type={type}
       className={cn(buttonVariants({ variant, size }), className)}
       {...props}
     />
@@ -44,4 +42,21 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 );
 Button.displayName = "Button";
 
-export { Button };
+// Single-select filter pill: selected state is navy with white text.
+function PillButton({
+  active,
+  className,
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { active: boolean }) {
+  return (
+    <Button
+      variant="chip"
+      size="chip"
+      aria-pressed={active}
+      className={cn(active && "border-navy bg-navy text-white hover:bg-navy", className)}
+      {...props}
+    />
+  );
+}
+
+export { Button, PillButton };

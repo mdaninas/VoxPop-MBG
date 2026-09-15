@@ -1,8 +1,7 @@
 import * as React from "react";
 import Link from "next/link";
 
-import { cn } from "@/lib/utils";
-
+// Same geometry as public/voxpop-mbg-mark.svg.
 export function BrandMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
@@ -42,25 +41,19 @@ export function BrandMark({ className }: { className?: string }) {
   );
 }
 
-export function Brand({
-  tone = "dark",
-  className,
-}: {
-  tone?: "light" | "dark";
-  className?: string;
-}) {
+export function Brand({ meta }: { meta?: string }) {
   return (
-    <Link href="/" className={cn("flex items-center gap-2.5", className)}>
-      <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-navy ring-1 ring-white/10">
+    <Link href="/brief" className="flex min-w-0 items-center gap-3">
+      <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl bg-navy">
         <BrandMark className="h-6 w-6" />
       </span>
-      <span
-        className={cn(
-          "text-base font-bold tracking-tight",
-          tone === "light" ? "text-white" : "text-ink",
-        )}
-      >
-        VoxPop MBG
+      <span className="min-w-0">
+        <span className="block text-[15px] font-extrabold tracking-[-0.01em]">VoxPop MBG</span>
+        {meta ? (
+          <span className="block font-mono text-[10px] uppercase tracking-[0.12em] text-ink/78">
+            {meta}
+          </span>
+        ) : null}
       </span>
     </Link>
   );

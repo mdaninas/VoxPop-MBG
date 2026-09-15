@@ -1,55 +1,66 @@
 import * as React from "react";
-import type { LucideIcon } from "lucide-react";
 
-import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-type Intent = "default" | "positive" | "negative" | "warning" | "info";
-
-const INTENT_STYLES: Record<Intent, string> = {
-  default: "text-muted-foreground bg-muted",
-  positive: "text-[#2f7d43] bg-[#43a85a]/15",
-  negative: "text-[#b5402a] bg-[#d9543b]/15",
-  warning: "text-[#8a6d23] bg-[#c9a24a]/20",
-  info: "text-navy bg-navy/10",
-};
-
 interface MetricCardProps {
-  title: string;
+  label: string;
   value: React.ReactNode;
-  subtitle?: string;
-  icon?: LucideIcon;
-  intent?: Intent;
+  note?: string;
+  // "headline" is the Brief's answer card, "stat" the compact numeric card.
+  variant?: "headline" | "stat";
+  tone?: "default" | "danger";
+  valueColor?: string;
 }
 
 export function MetricCard({
-  title,
+  label,
   value,
-  subtitle,
-  icon: Icon,
-  intent = "default",
+  note,
+  variant = "headline",
+  tone = "default",
+  valueColor,
 }: MetricCardProps) {
+  const headline = variant === "headline";
+  const danger = tone === "danger";
+
   return (
-    <Card className="p-5">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-medium text-muted-foreground">{title}</p>
-        {Icon ? (
-          <span
-            className={cn(
-              "flex h-8 w-8 items-center justify-center rounded-md",
-              INTENT_STYLES[intent],
-            )}
-          >
-            <Icon className="h-4 w-4" aria-hidden="true" />
-          </span>
-        ) : null}
-      </div>
-      <p className="mt-3 text-3xl font-semibold tabular-nums tracking-tight">
+    <div
+      className={cn(
+        "min-w-0 border",
+        headline ? "rounded-panel p-[18px] sm:p-6" : "rounded-[20px] p-4 sm:p-[22px]",
+        danger ? "border-terracotta/25 bg-terracotta/8" : "border-ink/10 bg-surface",
+      )}
+    >
+      <p
+        className={cn(
+          "font-mono text-[10px] font-bold uppercase text-ink/78",
+          headline ? "tracking-[0.16em]" : "tracking-[0.14em]",
+        )}
+      >
+        {label}
+      </p>
+      <p
+        className={cn(
+          "font-extrabold tracking-[-0.03em]",
+          headline
+            ? "mb-2 mt-2.5 text-[26px] leading-[1.1] sm:text-[30px]"
+            : "mt-2.5 text-[34px] leading-[1.2] tabular-nums",
+          danger ? "text-terracotta-ink" : "text-ink",
+        )}
+        style={valueColor ? { color: valueColor } : undefined}
+      >
         {value}
       </p>
-      {subtitle ? (
-        <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p>
+      {note ? (
+        <p
+          className={cn(
+            "text-[13px] leading-normal",
+            headline ? "text-ink/70" : "mt-1 text-ink/65",
+          )}
+        >
+          {note}
+        </p>
       ) : null}
-    </Card>
+    </div>
   );
 }

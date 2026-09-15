@@ -55,13 +55,34 @@ function loadRules(): AnalyzerRules | null {
 
 const RULES = loadRules();
 
+export const RULES_LOADED = RULES !== null;
+
+export type RiskThresholds = AnalyzerRules["risk"]["thresholds"];
+
+export function getRiskWeights(): Record<string, number> | null {
+  return RULES?.risk.weights ?? null;
+}
+
+export function getRiskThresholds(): RiskThresholds | null {
+  return RULES?.risk.thresholds ?? null;
+}
+
+// One additive contribution to the risk score: the cue type, the term that
+// matched (empty when the cue has no term, e.g. a missing source) and its weight.
+export interface RiskCue {
+  type: string;
+  term: string;
+  weight: number;
+}
+
 export interface AnalysisResult {
   sentiment: SentimentLabel;
   confidence: number;
   issueId: string;
   riskScore: number;
   riskLevel: RiskLevel;
-  cues: string[];
+  cues: RiskCue[];
+  cleaned: string;
 }
 
 function escapeRegex(term: string): string {
@@ -128,7 +149,6 @@ function weakLabel(
 ): SentimentLabel {
   const pos = countTerms(text, rules.positive_terms);
   const neg = countTerms(text, rules.negative_terms);
-  const neu = countTerms(text, rules.neutral_terms);
   const sar = countTerms(text, rules.sarcasm_terms);
   const negations = new Set(rules.negation_terms);
 
@@ -173,68 +193,52 @@ function assignIssue(
   return "other";
 }
 
-function riskLevelFor(score: number, thresholds: AnalyzerRules["risk"]["thresholds"]): RiskLevel {
+function riskLevelFor(score: number, thresholds: RiskThresholds): RiskLevel {
   if (score <= thresholds.low_max) return "low";
   if (score <= thresholds.medium_max) return "medium";
   if (score <= thresholds.high_max) return "high";
   return "needs_verification";
 }
 
-function scoreComment(text: string, rules: AnalyzerRules): { score: number; cues: string[] } {
+function scoreComment(text: string, rules: AnalyzerRules): { score: number; cues: RiskCue[] } {
   const { risk } = rules;
   let score = 0;
-  const cues: string[] = [];
+  const cues: RiskCue[] = [];
+
+  function add(type: string, term: string) {
+    const weight = risk.weights[type];
+    score += weight;
+    cues.push({ type, term, weight });
+  }
 
   const rumor = findFirst(text, risk.rumor_cues);
-  if (rumor) {
-    score += risk.weights.rumor;
-    cues.push("rumor");
-  }
+  if (rumor) add("rumor", rumor);
 
   const universal = findFirst(text, risk.universal_claims);
-  if (universal) {
-    score += risk.weights.universal;
-    cues.push("universal");
-  }
+  if (universal) add("universal", universal);
 
   const safety = findFirst(text, risk.food_safety_claims);
-  if (safety) {
-    score += risk.weights.food_safety;
-    cues.push("food_safety");
-  }
+  if (safety) add("food_safety", safety);
 
   const accusation = findFirst(text, risk.accusation_cues);
-  if (accusation) {
-    score += risk.weights.accusation;
-    cues.push("accusation");
-  }
+  if (accusation) add("accusation", accusation);
 
   const urgency = findFirst(text, risk.urgency_cues);
-  if (urgency) {
-    score += risk.weights.urgency;
-    cues.push("urgency");
-  }
+  if (urgency) add("urgency", urgency);
 
   const question = findFirst(text, risk.question_claims);
-  if (question) {
-    score += risk.weights.question;
-    cues.push("question");
-  }
+  if (question) add("question", question);
 
   const hasClaim = Boolean(safety || accusation || universal || rumor);
   if (hasClaim && findFirst(text, risk.source_terms) === null) {
-    score += risk.weights.lacks_source;
+    add("lacks_source", "");
   }
 
   const neutralQuestion = findFirst(text, risk.neutral_questions);
-  if (neutralQuestion && !hasClaim) {
-    score += risk.weights.neutral_question;
-  }
+  if (neutralQuestion && !hasClaim) add("neutral_question", neutralQuestion);
 
   const supportive = findFirst(text, risk.supportive_terms);
-  if (supportive && !hasClaim) {
-    score += risk.weights.supportive;
-  }
+  if (supportive && !hasClaim) add("supportive", supportive);
 
   score = Math.max(0, Math.min(100, score));
   return { score, cues };
@@ -259,6 +263,7 @@ const FALLBACK_RESULT: AnalysisResult = {
   riskScore: 0,
   riskLevel: "low",
   cues: [],
+  cleaned: "",
 };
 
 export function analyzeComment(rawText: string): AnalysisResult {
@@ -279,5 +284,6 @@ export function analyzeComment(rawText: string): AnalysisResult {
     riskScore: score,
     riskLevel: riskLevelFor(score, RULES.risk.thresholds),
     cues,
+    cleaned: text,
   };
 }
