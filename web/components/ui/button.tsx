@@ -16,7 +16,7 @@ export const buttonVariants = cva(
         md: "h-[42px] rounded-xl px-[18px] text-sm",
         lg: "h-[46px] rounded-[14px] px-5 text-[15px]",
         sm: "h-10 rounded-xl px-3.5 text-[13px]",
-        chip: "h-[38px] rounded-full px-3.5 text-[13px]",
+        chip: "min-h-10 rounded-full px-3.5 text-[13px] sm:min-h-[38px]",
       },
     },
     defaultVariants: {

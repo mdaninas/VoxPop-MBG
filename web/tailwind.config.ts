@@ -21,9 +21,9 @@ const config: Config = {
 
         // Paper / ink palette. Series colors are for bars, dots and fills;
         // text in a semantic color uses the matching `-ink` shade.
-        page: "#eae2d2",
-        shell: "#f6f1e6",
-        surface: "#fffdf8",
+        page: "#f6f4ee",
+        shell: "#f6f4ee",
+        surface: "#fffefa",
         ink: "#22303f",
         navy: "#16304a",
         gold: { DEFAULT: "#c9a24a", ink: "#8a6d23", eyebrow: "#7a6020" },
@@ -56,13 +56,13 @@ const config: Config = {
         inner: "18px",
       },
       boxShadow: {
-        card: "0 18px 40px -34px rgba(20, 30, 40, 0.5)",
-        "card-soft": "0 18px 40px -36px rgba(20, 30, 40, 0.5)",
+        card: "0 2px 4px rgba(20, 30, 40, 0.025), 0 14px 30px -24px rgba(20, 30, 40, 0.25)",
+        "card-soft": "0 2px 4px rgba(20, 30, 40, 0.035)",
         shell: "0 40px 80px -55px rgba(20, 30, 40, 0.55)",
       },
       fontFamily: {
-        sans: ["var(--font-sans)", "Plus Jakarta Sans", "system-ui", "sans-serif"],
-        mono: ["var(--font-mono)", "Space Mono", "ui-monospace", "monospace"],
+        sans: ["var(--font-jakarta, system-ui)", "sans-serif"],
+        mono: ["var(--font-space-mono, ui-monospace)", "monospace"],
       },
       keyframes: {
         shimmer: {

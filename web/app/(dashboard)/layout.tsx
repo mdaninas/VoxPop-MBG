@@ -1,6 +1,6 @@
 import { AppShell } from "@/components/layout/app-shell";
 import { getOverview } from "@/lib/data";
-import { formatDate, formatNumber } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { getDictionary, interpolate } from "@/lib/i18n";
 import { getLocale } from "@/lib/locale";
 
@@ -15,7 +15,6 @@ export default async function DashboardLayout({
   const meta = overview
     ? interpolate(t.shell.updated, {
         date: formatDate(overview.generated_at, locale),
-        count: formatNumber(overview.usable_comments, locale),
       })
     : undefined;
 

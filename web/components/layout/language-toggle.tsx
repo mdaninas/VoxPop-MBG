@@ -20,7 +20,7 @@ export function LanguageToggle({ locale }: { locale: Locale }) {
     <div
       role="group"
       aria-label={getDictionary(locale).shell.language}
-      className="inline-flex shrink-0 rounded-full bg-ink/7 p-[3px]"
+      className="inline-flex shrink-0 rounded-xl border border-ink/10 bg-page p-[3px]"
     >
       {LOCALES.map((value) => {
         const selected = locale === value;
@@ -31,8 +31,8 @@ export function LanguageToggle({ locale }: { locale: Locale }) {
             onClick={() => setLocale(value)}
             aria-pressed={selected}
             className={cn(
-              "rounded-full px-2.5 py-[3px] text-[11px] font-bold uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy",
-              selected ? "bg-navy text-white" : "text-ink/78 hover:text-ink",
+              "min-h-9 min-w-8 rounded-lg px-1.5 text-xs font-bold uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy sm:min-w-9",
+              selected ? "bg-navy text-white" : "text-ink/78 hover:bg-ink/6 hover:text-ink",
             )}
           >
             {value}

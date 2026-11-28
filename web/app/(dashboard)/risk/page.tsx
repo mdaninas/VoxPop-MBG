@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ShieldAlert } from "lucide-react";
 
 import { DataMissing } from "@/components/dashboard/data-missing";
 import { MetricCard } from "@/components/dashboard/metric-card";
@@ -23,14 +24,6 @@ import {
 import { getLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import type { RiskLevel } from "@/lib/types";
-
-// Visual emphasis for the band strip, not the real distribution.
-const BAND_WEIGHTS: Record<RiskLevel, number> = {
-  low: 60,
-  medium: 16,
-  high: 14,
-  needs_verification: 10,
-};
 
 // Pipeline defaults, used only if analyzer_rules.json fails validation.
 const DEFAULT_THRESHOLDS = { low_max: 24, medium_max: 39, high_max: 59 };
@@ -85,9 +78,11 @@ export default async function RiskPage() {
   return (
     <PageStack>
       <PageHeader
+        icon={ShieldAlert}
         eyebrow={t.riskPage.eyebrow}
         title={interpolate(t.riskPage.title, { count: formatNumber(risk.total_flagged, locale) })}
         description={interpolate(t.riskPage.lead, { share: flaggedShare })}
+        action={queue.length > 0 ? { label: t.riskPage.jumpToQueue, href: "#review-queue" } : undefined}
         tone="danger"
       />
 
@@ -131,38 +126,16 @@ export default async function RiskPage() {
           title={t.riskPage.bandsTitle}
           description={t.riskPage.bandsDescription}
         />
-        <div className="mt-[18px] flex h-11 overflow-hidden rounded-xl" aria-hidden="true">
-          {RISK_ORDER.map((level) => (
-            <div
-              key={level}
-              className={cn(
-                "flex min-w-0 items-center justify-center font-mono text-[11px] font-bold",
-                level === "medium" || level === "high" ? "text-ink" : "text-white",
-              )}
-              style={{ flex: BAND_WEIGHTS[level], backgroundColor: RISK_META[level].color }}
-            >
-              {ranges[level]}
-            </div>
-          ))}
-        </div>
-        <ul className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fit,minmax(160px,1fr))]">
+        <ul className="mt-4 grid grid-cols-2 gap-2.5 md:grid-cols-4">
           {RISK_ORDER.map((level) => {
             const bucket = risk.distribution.find((item) => item.level === level);
             return (
-              <li key={level} className="flex items-start gap-[9px]">
-                <span
-                  className="mt-[5px] h-2.5 w-2.5 shrink-0 rounded-[3px]"
-                  style={{ backgroundColor: RISK_META[level].color }}
-                  aria-hidden="true"
-                />
-                <div>
-                  <p className="text-sm font-bold">{riskLabel(level, locale)}</p>
-                  <p className="mt-0.5 font-mono text-[11px] text-ink/78">
-                    <span className="sr-only">{ranges[level]} · </span>
-                    {formatNumber(bucket?.count ?? 0, locale)} ·{" "}
-                    {formatPercent(bucket?.share ?? 0, locale)}
-                  </p>
-                </div>
+              <li key={level} className="min-w-0 rounded-xl border border-t-[3px] border-ink/10 bg-page/60 p-3 sm:p-4" style={{ borderTopColor: RISK_META[level].color }}>
+                <p className="font-mono text-lg font-bold tabular-nums text-navy">{ranges[level]}</p>
+                <p className="mt-1 text-xs font-bold sm:text-sm">{riskLabel(level, locale)}</p>
+                <p className="mt-1 font-mono text-[11px] tabular-nums text-ink/78">
+                  {formatNumber(bucket?.count ?? 0, locale)} · {formatPercent(bucket?.share ?? 0, locale)}
+                </p>
               </li>
             );
           })}

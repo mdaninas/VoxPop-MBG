@@ -23,7 +23,7 @@ export function SectionHeader({
   const heading = (
     <h2
       id={id}
-      className="text-[19px] font-extrabold leading-tight tracking-[-0.02em] sm:text-[21px]"
+      className="text-[19px] font-extrabold leading-tight tracking-[-0.025em] text-navy sm:text-[22px]"
     >
       {title}
     </h2>
@@ -45,7 +45,7 @@ export function SectionHeader({
         heading
       )}
       {description ? (
-        <p className="mt-1.5 text-sm leading-normal text-ink/65">{description}</p>
+        <p className="mt-1.5 max-w-[70ch] text-sm leading-relaxed text-ink/75">{description}</p>
       ) : null}
     </div>
   );

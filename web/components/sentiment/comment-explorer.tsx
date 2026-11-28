@@ -39,6 +39,7 @@ export function CommentExplorer({
 }) {
   const t = getDictionary(locale);
   const sectionRef = React.useRef<HTMLElement>(null);
+  const searchRef = React.useRef<HTMLInputElement>(null);
   const [search, setSearch] = React.useState("");
   const [filter, setFilter] = React.useState<Filter>("all");
   const [page, setPage] = React.useState(0);
@@ -65,22 +66,23 @@ export function CommentExplorer({
   function changePage(next: number) {
     setPage(next);
     const top = sectionRef.current?.getBoundingClientRect().top ?? 0;
-    if (top < 0) sectionRef.current?.scrollIntoView({ block: "start" });
+    if (top < 90) sectionRef.current?.focus();
   }
 
   function clearFilters() {
     setSearch("");
     setFilter("all");
     setPage(0);
+    searchRef.current?.focus();
   }
 
   return (
-    <section ref={sectionRef} className="flex scroll-mt-4 flex-col gap-3.5" aria-labelledby="explorer-title">
+    <section id="comment-explorer" ref={sectionRef} tabIndex={-1} className="flex scroll-mt-5 flex-col gap-3.5 md:scroll-mt-24" aria-labelledby="explorer-title">
       <SectionHeader
         id="explorer-title"
         title={t.sentimentPage.explorerTitle}
         aside={
-          <span className="font-mono text-[11px] text-ink/78">
+          <span role="status" className="rounded-lg bg-navy/6 px-2.5 py-1.5 text-xs font-semibold tabular-nums text-navy">
             {interpolate(t.sentimentPage.explorerCount, {
               count: formatNumber(filtered.length, locale),
               total: formatNumber(comments.length, locale),
@@ -95,6 +97,7 @@ export function CommentExplorer({
           aria-hidden="true"
         />
         <Input
+          ref={searchRef}
           type="search"
           value={search}
           onChange={(event) => {
@@ -110,7 +113,7 @@ export function CommentExplorer({
       <div
         role="group"
         aria-label={t.sentimentPage.filterLabel}
-        className="flex gap-2 overflow-x-auto pb-1"
+        className="flex flex-wrap gap-2 pb-1"
       >
         {FILTERS.map((value) => (
           <PillButton

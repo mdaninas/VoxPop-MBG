@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SmilePlus } from "lucide-react";
 
 import { WeeklyVolumeChart } from "@/components/charts/weekly-volume-chart";
 import { DataMissing } from "@/components/dashboard/data-missing";
@@ -14,13 +15,7 @@ import { Meter } from "@/components/ui/meter";
 import { SENTIMENT_META, SENTIMENT_ORDER } from "@/lib/constants";
 import { getComments, getModelMetrics, getSentimentSummary } from "@/lib/data";
 import { formatPercent } from "@/lib/format";
-import {
-  capitalize,
-  getDictionary,
-  interpolate,
-  numberWord,
-  sentimentLabel,
-} from "@/lib/i18n";
+import { getDictionary, interpolate, sentimentLabel } from "@/lib/i18n";
 import { getLocale } from "@/lib/locale";
 
 export function generateMetadata(): Metadata {
@@ -41,8 +36,6 @@ export default async function SentimentPage() {
   }
 
   const sample = comments ?? [];
-  const neutralShare =
-    sentiment.distribution.find((item) => item.label === "neutral")?.share ?? 0;
   const majority = sentiment.distribution.reduce((best, item) =>
     item.share > best.share ? item : best,
   );
@@ -73,7 +66,7 @@ export default async function SentimentPage() {
     const subset = sample.filter((comment) => comment.sentiment === label);
     const average = subset.length
       ? subset.reduce((sum, comment) => sum + comment.sentiment_confidence, 0) / subset.length
-      : sentiment.average_confidence;
+      : null;
     return { label, average };
   });
 
@@ -91,11 +84,14 @@ export default async function SentimentPage() {
   return (
     <PageStack>
       <PageHeader
+        icon={SmilePlus}
         eyebrow={t.sentimentPage.eyebrow}
         title={interpolate(t.sentimentPage.title, {
-          count: capitalize(numberWord(Math.round(neutralShare * 10), locale)),
+          share: formatPercent(majority.share, locale),
+          label: sentimentLabel(majority.label, locale).toLowerCase(),
         })}
         description={t.sentimentPage.lead}
+        action={explorerComments.length > 0 ? { label: t.sentimentPage.jumpToExplorer, href: "#comment-explorer" } : undefined}
       />
 
       {sentiment.timeline && sentiment.timeline.length > 0 ? (
@@ -111,16 +107,16 @@ export default async function SentimentPage() {
 
       <section className="grid grid-cols-1 gap-[18px] sm:grid-cols-[repeat(auto-fit,minmax(320px,1fr))] lg:gap-6">
         <Panel aria-labelledby="sentiment-confidence">
-          <SectionHeader id="sentiment-confidence" title={t.sentimentPage.confidenceTitle} />
+          <SectionHeader id="sentiment-confidence" title={t.sentimentPage.confidenceTitle} description={t.sentimentPage.confidenceDescription} />
           <ul className="mt-[18px] flex flex-col gap-3.5">
             {classConfidence.map(({ label, average }) => (
               <li key={label}>
                 <div className="flex justify-between gap-3 text-sm">
                   <span className="font-semibold">{sentimentLabel(label, locale)}</span>
-                  <span className="font-mono text-ink/65">{formatPercent(average, locale)}</span>
+                  <span className="text-right font-mono text-xs text-ink/75 sm:text-sm">{average === null ? t.sentimentPage.notEvaluated : formatPercent(average, locale)}</span>
                 </div>
                 <Meter
-                  value={average * 100}
+                  value={(average ?? 0) * 100}
                   color={SENTIMENT_META[label].color}
                   className="mt-1.5"
                 />

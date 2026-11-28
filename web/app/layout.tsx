@@ -8,14 +8,14 @@ import { getLocale } from "@/lib/locale";
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-sans",
+  variable: "--font-jakarta",
   display: "swap",
 });
 
 const spaceMono = Space_Mono({
   subsets: ["latin"],
   weight: ["400", "700"],
-  variable: "--font-mono",
+  variable: "--font-space-mono",
   display: "swap",
 });
 
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#eae2d2",
+  themeColor: "#f6f4ee",
   // Lets the mobile tab bar pad itself clear of the home indicator.
   viewportFit: "cover",
 };

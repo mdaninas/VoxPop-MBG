@@ -48,11 +48,15 @@ export function WeeklyVolumeChart({
   const [narrow, setNarrow] = React.useState(false);
   const rows = React.useMemo(() => toRows(data), [data]);
 
-  const axisLabels = [
+  const axisLabels = Array.from(new Set([
     data[0],
     data[Math.floor(data.length / 2)],
     data[data.length - 1],
-  ].map((week) => formatMonthYear(week.date, locale));
+  ].map((week) => formatMonthYear(week.date, locale))));
+  const description = interpolate(t.sentimentPage.weeklyAria, {
+    start: formatDate(data[0].date, locale),
+    end: formatDate(data[data.length - 1].date, locale),
+  });
 
   function renderColumn(props: ColumnShapeProps) {
     const { x = 0, y = 0, width = 0, height = 0, payload } = props;
@@ -90,14 +94,15 @@ export function WeeklyVolumeChart({
 
   return (
     <figure className="mt-[22px]">
-      <div
-        className="h-[200px] border-b border-ink/15 sm:h-[250px] lg:h-[300px]"
-        role="img"
-        aria-label={interpolate(t.sentimentPage.weeklyAria, {
-          start: formatDate(data[0].date, locale),
-          end: formatDate(data[data.length - 1].date, locale),
-        })}
-      >
+      <ul className="mb-4 flex flex-wrap gap-x-4 gap-y-2">
+        {SENTIMENT_ORDER.map((label) => (
+          <li key={label} className="flex items-center gap-2 text-xs font-semibold text-ink/78">
+            <span className="size-2.5 rounded-[3px]" style={{ backgroundColor: SENTIMENT_META[label].color }} aria-hidden="true" />
+            {sentimentLabel(label, locale)}
+          </li>
+        ))}
+      </ul>
+      <div className="h-[200px] border-b border-ink/15 sm:h-[250px] lg:h-[300px]">
         <ResponsiveContainer
           width="100%"
           height="100%"
@@ -105,6 +110,8 @@ export function WeeklyVolumeChart({
         >
           <BarChart
             data={rows}
+            title={description}
+            accessibilityLayer
             margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
             barCategoryGap={narrow ? 1 : 2}
           >

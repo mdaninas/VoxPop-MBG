@@ -30,6 +30,7 @@ export interface QueueItem {
 
 type Decision = "reviewed" | "dismissed";
 type QueueFilter = "all" | "high" | "medium";
+type LastDecision = { id: string; decision: Decision; index: number };
 
 const FILTERS: QueueFilter[] = ["all", "high", "medium"];
 
@@ -44,6 +45,8 @@ export function ReviewQueue({ items, locale }: { items: QueueItem[]; locale: Loc
   const [handled, setHandled] = React.useState<Record<string, Decision>>({});
   const [filter, setFilter] = React.useState<QueueFilter>("all");
   const [visible, setVisible] = React.useState(BATCH);
+  const [lastDecision, setLastDecision] = React.useState<LastDecision | null>(null);
+  const undoRef = React.useRef<HTMLButtonElement>(null);
 
   React.useEffect(() => {
     try {
@@ -53,6 +56,10 @@ export function ReviewQueue({ items, locale }: { items: QueueItem[]; locale: Loc
       // Unreadable storage: start with an empty queue history.
     }
   }, []);
+
+  React.useEffect(() => {
+    if (lastDecision) undoRef.current?.focus({ preventScroll: true });
+  }, [lastDecision]);
 
   function save(next: Record<string, Decision>) {
     setHandled(next);
@@ -67,14 +74,41 @@ export function ReviewQueue({ items, locale }: { items: QueueItem[]; locale: Loc
   const open = items.filter((item) => !handled[item.id] && matchesFilter(item.level, filter));
   const shown = open.slice(0, visible);
   const progress = items.length > 0 ? handledCount / items.length : 0;
+  const cleared = handledCount === items.length;
   const filterLabels: Record<QueueFilter, string> = {
     all: t.riskPage.queueAll,
     high: t.riskPage.queueHigh,
     medium: t.riskPage.queueMedium,
   };
 
+  function changeFilter(next: QueueFilter) {
+    setFilter(next);
+    setVisible(BATCH);
+    setLastDecision(null);
+  }
+
+  function undo() {
+    if (!lastDecision) return;
+    const { id } = lastDecision;
+    const next = { ...handled };
+    delete next[id];
+    save(next);
+    setLastDecision(null);
+    requestAnimationFrame(() => document.getElementById(`review-item-${id}`)?.focus({ preventScroll: true }));
+  }
+
+  const acknowledgement = lastDecision ? (
+    <li className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-leaf/25 bg-surface px-4 py-2.5">
+      <p role="status" className="flex items-center gap-2 text-sm font-semibold text-leaf-ink">
+        <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+        {lastDecision.decision === "reviewed" ? t.riskPage.reviewedNotice : t.riskPage.dismissedNotice}
+      </p>
+      <Button ref={undoRef} variant="ghost" size="sm" onClick={undo}>{t.riskPage.undo}</Button>
+    </li>
+  ) : null;
+
   return (
-    <section className="flex flex-col gap-3.5" aria-labelledby="queue-title">
+    <section id="review-queue" tabIndex={-1} className="flex scroll-mt-5 flex-col gap-3.5 md:scroll-mt-24" aria-labelledby="queue-title">
       <SectionHeader
         id="queue-title"
         title={t.riskPage.queueTitle}
@@ -106,54 +140,52 @@ export function ReviewQueue({ items, locale }: { items: QueueItem[]; locale: Loc
       <div
         role="group"
         aria-label={t.riskPage.queueFilterLabel}
-        className="flex gap-2 overflow-x-auto pb-1"
+        className="flex flex-wrap gap-2 pb-1"
       >
         {FILTERS.map((value) => (
           <PillButton
             key={value}
             active={filter === value}
-            onClick={() => {
-              setFilter(value);
-              setVisible(BATCH);
-            }}
+            onClick={() => changeFilter(value)}
           >
             {filterLabels[value]}
           </PillButton>
         ))}
       </div>
 
-      {open.length > 0 ? (
-        <>
-          <ul className="flex flex-col gap-3">
-            {shown.map((item, index) => (
+      {shown.length > 0 || acknowledgement ? (
+        <ul className="flex flex-col gap-3">
+          {shown.map((item, index) => (
+            <React.Fragment key={item.id}>
+              {lastDecision?.index === index ? acknowledgement : null}
               <QueueCard
-                key={item.id}
                 item={item}
                 rank={index + 1}
                 locale={locale}
-                onDecide={(decision) => save({ ...handled, [item.id]: decision })}
+                onDecide={(decision) => {
+                  save({ ...handled, [item.id]: decision });
+                  setLastDecision({ id: item.id, decision, index });
+                }}
               />
-            ))}
-          </ul>
-          {open.length > shown.length ? (
-            <Button
-              variant="ghost"
-              className="self-center"
-              onClick={() => setVisible((count) => count + BATCH)}
-            >
-              {interpolate(t.riskPage.showMore, {
-                count: Math.min(BATCH, open.length - shown.length),
-              })}
-            </Button>
-          ) : null}
-        </>
-      ) : (
+            </React.Fragment>
+          ))}
+          {lastDecision && lastDecision.index >= shown.length ? acknowledgement : null}
+        </ul>
+      ) : null}
+
+      {open.length > shown.length ? (
+        <Button variant="ghost" className="self-center" onClick={() => setVisible((count) => count + BATCH)}>
+          {interpolate(t.riskPage.showMore, { count: Math.min(BATCH, open.length - shown.length) })}
+        </Button>
+      ) : null}
+
+      {open.length === 0 ? (
         <EmptyState
           icon={CheckCircle2}
           iconClassName="text-leaf"
-          title={handledCount > 0 ? t.riskPage.clearedTitle : t.riskPage.emptyBucketTitle}
+          title={cleared ? t.riskPage.clearedTitle : t.riskPage.emptyBucketTitle}
           description={
-            handledCount === 0
+            !cleared
               ? t.riskPage.emptyBucketBody
               : handledCount === 1
                 ? t.riskPage.clearedBodyOne
@@ -163,16 +195,15 @@ export function ReviewQueue({ items, locale }: { items: QueueItem[]; locale: Loc
             <Button
               variant="ghost"
               onClick={() => {
-                save({});
-                setFilter("all");
-                setVisible(BATCH);
+                if (cleared) save({});
+                changeFilter("all");
               }}
             >
-              {t.riskPage.reopen}
+              {cleared ? t.riskPage.reopen : t.riskPage.showAll}
             </Button>
           }
         />
-      )}
+      ) : null}
     </section>
   );
 }
@@ -194,6 +225,8 @@ function QueueCard({
   return (
     <li>
       <article
+        id={`review-item-${item.id}`}
+        tabIndex={-1}
         className="rounded-inner border border-l-[5px] border-terracotta/22 bg-surface p-4 sm:px-[22px] sm:py-5"
         style={{ borderLeftColor: meta.color }}
       >
@@ -214,7 +247,7 @@ function QueueCard({
             {item.score}
           </span>
           <Meter
-            value={Math.max(4, item.score)}
+            value={item.score}
             color={meta.color}
             className="min-w-[60px] flex-1 bg-ink/8"
           />

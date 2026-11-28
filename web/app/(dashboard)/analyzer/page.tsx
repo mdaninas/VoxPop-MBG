@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import * as React from "react";
+import { Wand2 } from "lucide-react";
 
 import { CommentAnalyzer } from "@/components/demo/comment-analyzer";
 import { PageHeader } from "@/components/layout/page-header";
@@ -30,6 +31,7 @@ export default async function AnalyzerPage() {
   return (
     <PageStack>
       <PageHeader
+        icon={Wand2}
         eyebrow={t.analyzerPage.eyebrow}
         title={t.analyzerPage.title}
         description={t.analyzerPage.lead}

@@ -43,14 +43,14 @@ export function BrandMark({ className }: { className?: string }) {
 
 export function Brand({ meta }: { meta?: string }) {
   return (
-    <Link href="/brief" className="flex min-w-0 items-center gap-3">
-      <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl bg-navy">
-        <BrandMark className="h-6 w-6" />
+    <Link href="/brief" className="flex min-w-0 items-center gap-2.5 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-navy">
+        <BrandMark className="h-7 w-7" />
       </span>
       <span className="min-w-0">
-        <span className="block text-[15px] font-extrabold tracking-[-0.01em]">VoxPop MBG</span>
+        <span className="block text-base font-extrabold leading-tight tracking-tight text-navy">VoxPop MBG</span>
         {meta ? (
-          <span className="block font-mono text-[10px] uppercase tracking-[0.12em] text-ink/78">
+          <span className="mt-1 block text-[11px] font-medium leading-tight text-ink/72">
             {meta}
           </span>
         ) : null}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Tags } from "lucide-react";
 
 import { CompositionBar } from "@/components/charts/composition-bar";
 import { DataMissing } from "@/components/dashboard/data-missing";
@@ -75,9 +76,15 @@ export default async function IssuesPage() {
 
   return (
     <PageStack>
-      <PageHeader eyebrow={t.issuesPage.eyebrow} title={title} description={t.issuesPage.lead} />
+      <PageHeader
+        icon={Tags}
+        eyebrow={t.issuesPage.eyebrow}
+        title={title}
+        description={t.issuesPage.lead}
+        action={views.length > 0 ? { label: t.issuesPage.jumpToDetails, href: "#issue-details" } : undefined}
+      />
 
-      <IssueExplorer issues={views} locale={locale} />
+      {views.length > 0 ? <IssueExplorer issues={views} locale={locale} /> : null}
 
       <Panel aria-labelledby="issues-all">
         <SectionHeader
@@ -93,9 +100,9 @@ export default async function IssuesPage() {
             return (
               <li
                 key={issue.issue_id}
-                className="flex flex-wrap items-center gap-3 border-b border-ink/10 py-4"
+                className="grid grid-cols-2 items-center gap-x-4 gap-y-3 border-b border-ink/10 py-4 last:border-0 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(75px,0.5fr)_auto] sm:gap-x-6"
               >
-                <div className="min-w-[150px] flex-1">
+                <div className="min-w-0">
                   <p className="text-[15px] font-bold">
                     {issueName(issue.issue_id, locale, issue.issue_name)}
                   </p>
@@ -106,7 +113,7 @@ export default async function IssuesPage() {
                     })}
                   </p>
                 </div>
-                <div className="min-w-[140px] flex-[1.2]">
+                <div className="order-2 min-w-0 sm:order-none">
                   <CompositionBar breakdown={issue.sentiment_breakdown} />
                   <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-ink/78">
                     {interpolate(t.common.dominant, {
@@ -114,13 +121,13 @@ export default async function IssuesPage() {
                     })}
                   </p>
                 </div>
-                <div className="w-[104px] shrink-0">
+                <div className="order-3 min-w-0 sm:order-none">
                   <Meter value={issue.severity_score} color={color} className="h-2 rounded-[5px]" />
                   <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-ink/78">
                     {interpolate(t.issuesPage.severityValue, { value: issue.severity_score })}
                   </p>
                 </div>
-                <div className="w-[70px] shrink-0 text-right">
+                <div className="order-1 text-right sm:order-none">
                   <p
                     className="font-mono text-xl font-bold leading-none"
                     style={{ color: textInk(color) }}

@@ -70,7 +70,7 @@ export function IssueExplorer({ issues, locale }: { issues: IssueView[]; locale:
     setPage(next);
     setOpenId(null);
     const top = cardsRef.current?.getBoundingClientRect().top ?? 0;
-    if (top < 0) cardsRef.current?.scrollIntoView({ block: "start" });
+    if (top < 90) cardsRef.current?.focus();
   }
 
   return (
@@ -83,7 +83,7 @@ export function IssueExplorer({ issues, locale }: { issues: IssueView[]; locale:
             <div
               role="group"
               aria-label={t.issuesPage.sortLabel}
-              className="flex gap-2 overflow-x-auto"
+              className="flex flex-wrap gap-2"
             >
               {(Object.keys(SORTS) as Sort[]).map((value) => (
                 <PillButton key={value} active={sort === value} onClick={() => changeSort(value)}>
@@ -95,7 +95,6 @@ export function IssueExplorer({ issues, locale }: { issues: IssueView[]; locale:
         />
         <ul className="mt-5 flex flex-col gap-3.5">
           {sorted.map((issue) => {
-            const color = issueBarColor(issue.negativeShare);
             return (
               <li key={issue.id}>
                 <div className="flex items-baseline justify-between gap-3">
@@ -109,18 +108,17 @@ export function IssueExplorer({ issues, locale }: { issues: IssueView[]; locale:
                 </div>
                 <div className="mt-[7px] flex items-center gap-2">
                   <Meter
-                    value={Math.max(3, (issue.count / maxCount) * 100)}
+                    value={(issue.count / maxCount) * 100}
                     color="rgba(22,48,74,0.55)"
                     className="h-3 flex-1"
                   />
                   <Meter
-                    value={Math.max(3, issue.negativeShare * 100)}
-                    color={color}
+                    value={issue.negativeShare * 100}
+                    color="#d9543b"
                     className="h-3 w-14 shrink-0 bg-terracotta/12 sm:w-[110px]"
                   />
                   <span
-                    className="w-[42px] shrink-0 text-right font-mono text-xs font-bold"
-                    style={{ color: textInk(color) }}
+                    className="w-[42px] shrink-0 text-right font-mono text-xs font-bold text-terracotta-deep"
                   >
                     {formatPercent(issue.negativeShare, locale, 0)}
                   </span>
@@ -132,7 +130,8 @@ export function IssueExplorer({ issues, locale }: { issues: IssueView[]; locale:
         <p className="mt-[18px] font-mono text-[11px] text-ink/78">{t.issuesPage.legend}</p>
       </Panel>
 
-      <section ref={cardsRef} className="flex scroll-mt-4 flex-col gap-3.5">
+      <section id="issue-details" ref={cardsRef} tabIndex={-1} className="flex scroll-mt-5 flex-col gap-3.5 md:scroll-mt-24" aria-labelledby="issue-details-title">
+        <SectionHeader id="issue-details-title" title={t.issuesPage.detailsTitle} />
         <div className="grid grid-cols-1 items-start gap-3.5 sm:grid-cols-[repeat(auto-fit,minmax(300px,1fr))] lg:grid-cols-[repeat(auto-fit,minmax(330px,1fr))] lg:gap-5">
           {pageItems.map((issue) => (
             <IssueCard
@@ -183,23 +182,16 @@ function IssueCard({
         open ? "border-ink/22" : "border-ink/10",
       )}
     >
-      <h3>
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={detailId}
-          onClick={onToggle}
-          className="flex w-full items-start justify-between gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-4"
-        >
-          <span className="min-w-0">
-            <span className="block text-lg font-extrabold tracking-[-0.01em]">{issue.name}</span>
-            <span className="mt-1 block font-mono text-xs font-normal text-ink/78">
+      <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="text-lg font-extrabold tracking-[-0.01em]">{issue.name}</h3>
+            <p className="mt-1 font-mono text-xs text-ink/78">
               {interpolate(t.common.commentsOfSample, {
                 count: formatNumber(issue.count, locale),
                 share: formatPercent(issue.share, locale, 0),
               })}
-            </span>
-          </span>
+            </p>
+          </div>
           <span className="shrink-0 text-right">
             <span
               className="block text-[28px] font-extrabold leading-tight tracking-[-0.02em] tabular-nums"
@@ -211,8 +203,7 @@ function IssueCard({
               {t.common.severity}
             </span>
           </span>
-        </button>
-      </h3>
+      </div>
 
       <CompositionBar breakdown={issue.breakdown} className="mt-4" />
       <p className="mt-2.5 font-mono text-[11px] text-ink/78">
@@ -222,11 +213,19 @@ function IssueCard({
         })}
       </p>
 
-      <div
-        id={detailId}
-        hidden={!open}
-        className="mt-4 flex flex-col gap-3.5 border-t border-ink/12 pt-4"
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={detailId}
+        onClick={onToggle}
+        className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-bold text-navy underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
       >
+        {open ? t.issuesPage.closeDetail : t.issuesPage.openDetail}
+        <span className="sr-only"> {issue.name}</span>
+        <ChevronDown className={cn("size-4 transition-transform motion-reduce:transition-none", open && "rotate-180")} aria-hidden="true" />
+      </button>
+
+      <div id={detailId} hidden={!open} className="space-y-3.5 border-t border-ink/12 pt-4">
         <dl className="grid grid-cols-2 gap-2">
           {SENTIMENT_ORDER.map((label) => (
             <div key={label} className="rounded-xl bg-ink/4 px-3 py-2.5">
@@ -289,19 +288,6 @@ function IssueCard({
         ) : null}
       </div>
 
-      {!open ? (
-        // Mouse and touch shortcut; keyboard users toggle with the heading button.
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-hidden="true"
-          onClick={onToggle}
-          className="mt-3.5 inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-gold-eyebrow hover:text-ink"
-        >
-          {t.issuesPage.openDetail}
-          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
-      ) : null}
     </article>
   );
 }
